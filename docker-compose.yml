@@ -1,0 +1,165 @@
+version: '3.8'
+
+services:
+  # Base de datos para catalog-service
+  catalog-db:
+    image: mysql:8.0
+    container_name: pharmacy-catalog-db
+    environment:
+      MYSQL_ROOT_PASSWORD: admin123
+      MYSQL_DATABASE: pharmacy_catalog_db
+      MYSQL_USER: pharmacy_user
+      MYSQL_PASSWORD: pharmacy_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - catalog_data:/var/lib/mysql
+    networks:
+      - pharmacy-network
+
+  # Base de datos para inventory-service
+  inventory-db:
+    image: mysql:8.0
+    container_name: pharmacy-inventory-db
+    environment:
+      MYSQL_ROOT_PASSWORD: admin123
+      MYSQL_DATABASE: pharmacy_inventory_db
+      MYSQL_USER: pharmacy_user
+      MYSQL_PASSWORD: pharmacy_pass
+    ports:
+      - "3308:3306"
+    volumes:
+      - inventory_data:/var/lib/mysql
+    networks:
+      - pharmacy-network
+
+  # Base de datos para sales-service
+  sales-db:
+    image: mysql:8.0
+    container_name: pharmacy-sales-db
+    environment:
+      MYSQL_ROOT_PASSWORD: admin123
+      MYSQL_DATABASE: pharmacy_sales_db
+      MYSQL_USER: pharmacy_user
+      MYSQL_PASSWORD: pharmacy_pass
+    ports:
+      - "3309:3306"
+    volumes:
+      - sales_data:/var/lib/mysql
+    networks:
+      - pharmacy-network
+
+  # Base de datos para customer-service
+  customer-db:
+    image: mysql:8.0
+    container_name: pharmacy-customer-db
+    environment:
+      MYSQL_ROOT_PASSWORD: admin123
+      MYSQL_DATABASE: pharmacy_customer_db
+      MYSQL_USER: pharmacy_user
+      MYSQL_PASSWORD: pharmacy_pass
+    ports:
+      - "3310:3306"
+    volumes:
+      - customer_data:/var/lib/mysql
+    networks:
+      - pharmacy-network
+
+  # Catalog Service
+  catalog-service:
+    build:
+      context: ./catalog-service
+      dockerfile: Dockerfile
+    container_name: pharmacy-catalog-service
+    depends_on:
+      - catalog-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://catalog-db:3306/pharmacy_catalog_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: admin123
+    ports:
+      - "8081:8081"
+    networks:
+      - pharmacy-network
+    restart: unless-stopped
+
+  # Inventory Service
+  inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
+    container_name: pharmacy-inventory-service
+    depends_on:
+      - inventory-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://inventory-db:3306/pharmacy_inventory_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: admin123
+    ports:
+      - "8082:8082"
+    networks:
+      - pharmacy-network
+    restart: unless-stopped
+
+  # Sales Service
+  sales-service:
+    build:
+      context: ./sales-service
+      dockerfile: Dockerfile
+    container_name: pharmacy-sales-service
+    depends_on:
+      - sales-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://sales-db:3306/pharmacy_sales_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: admin123
+    ports:
+      - "8083:8083"
+    networks:
+      - pharmacy-network
+    restart: unless-stopped
+
+  # Customer Service
+  customer-service:
+    build:
+      context: ./customer-service
+      dockerfile: Dockerfile
+    container_name: pharmacy-customer-service
+    depends_on:
+      - customer-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://customer-db:3306/pharmacy_customer_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: admin123
+    ports:
+      - "8084:8084"
+    networks:
+      - pharmacy-network
+    restart: unless-stopped
+
+  # Frontend React
+  frontend:
+    build:
+      context: ./frontend-react
+      dockerfile: Dockerfile
+    container_name: pharmacy-frontend
+    depends_on:
+      - catalog-service
+      - inventory-service
+      - sales-service
+      - customer-service
+    ports:
+      - "3000:80"
+    networks:
+      - pharmacy-network
+    restart: unless-stopped
+
+networks:
+  pharmacy-network:
+    driver: bridge
+
+volumes:
+  catalog_data:
+  inventory_data:
+  sales_data:
+  customer_data:
